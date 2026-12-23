@@ -166,6 +166,7 @@ _special_word_set = frozenset(
         "break",
         "continue",
         "async",
+        "yield",
     ]
 )
 

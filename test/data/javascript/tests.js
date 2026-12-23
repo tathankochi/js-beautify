@@ -2587,6 +2587,25 @@ exports.test_data = {
         }
       ]
     }, {
+      name: "Object after yield, brace_style expand",
+      options: [
+        { name: "brace_style", value: "'expand'" }
+      ],
+      tests: [{
+        comment: 'a line break after yield would end the expression',
+        input: 'function* f() {\nyield { a: 1, b: 2 };\nx = yield {};\n}',
+        output: [
+          'function* f()',
+          '{',
+          '    yield {',
+          '        a: 1,',
+          '        b: 2',
+          '    };',
+          '    x = yield {};',
+          '}'
+        ]
+      }]
+    }, {
       name: "Async / await tests",
       description: "ES7 async / await tests",
       tests: [
