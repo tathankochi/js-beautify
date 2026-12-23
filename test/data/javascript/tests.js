@@ -446,6 +446,74 @@ exports.test_data = {
         }
       ]
     }, {
+      name: "Brackets, parentheses and generators after a block",
+      description: "A block that ends a statement or class method is not continued by what follows it",
+      tests: [{
+          comment: "Issue #1594 - computed and generator methods after another method",
+          unchanged: [
+            'class Test {',
+            '    constructor(n) {',
+            '        this.n = n;',
+            '    }',
+            '    *[Symbol.iterator]() {',
+            '        yield this.n;',
+            '    }',
+            '    [a]() {}',
+            '    ["b"]() {}',
+            '    * c() {}',
+            '    d() {}',
+            '}'
+          ]
+        },
+        {
+          input: 'class Test{a(){}["b"](){}*c(){}[d](){}}',
+          output: [
+            'class Test {',
+            '    a() {}',
+            '    ["b"]() {}',
+            '    * c() {}',
+            '    [d]() {}',
+            '}'
+          ]
+        },
+        {
+          comment: "Issue #1342 - array after a for loop",
+          input: 'for(;;){a();}[1,2].forEach(b);',
+          output: [
+            'for (;;) {',
+            '    a();',
+            '}',
+            '[1, 2].forEach(b);'
+          ]
+        },
+        {
+          input: 'if(a){b();}(c||d)();if(a){}else{b();}[1].map(c);try{a();}catch(e){}[1].map(b);',
+          output: [
+            'if (a) {',
+            '    b();',
+            '}',
+            '(c || d)();',
+            'if (a) {} else {',
+            '    b();',
+            '}',
+            '[1].map(c);',
+            'try {',
+            '    a();',
+            '} catch (e) {}',
+            '[1].map(b);'
+          ]
+        },
+        {
+          comment: "blocks of function expressions and objects can still be continued",
+          unchanged: [
+            'a = function() {}();',
+            'a = function b() {}(1);',
+            'a = function* b() {}(1);',
+            'a = {} [1];'
+          ]
+        }
+      ]
+    }, {
       name: "End With Newline",
       description: "",
       matrix: [{

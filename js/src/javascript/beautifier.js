@@ -548,10 +548,48 @@ Beautifier.prototype.start_of_statement = function(current_token) {
   return false;
 };
 
+// The block of a control statement or of a class method can't be part of an expression.
+// Whatever comes after it is a new statement or class member.
+Beautifier.prototype.is_after_statement_block = function() {
+  var last_token = this._flags.last_token;
+  if (last_token.type !== TOKEN.END_BLOCK || !last_token.opened) {
+    return false;
+  }
+
+  var token = last_token.opened.previous;
+  if (!token || token.text !== ')') {
+    return reserved_array(token, ['else', 'try', 'finally', 'catch']);
+  }
+
+  // function(), function name(), function*() and function* name() might be part of an expression
+  token = token.opened && token.opened.previous;
+  for (var i = 0; token && i < 3; i++) {
+    if (reserved_word(token, 'function')) {
+      return false;
+    }
+    token = token.previous;
+  }
+  return true;
+};
+
+Beautifier.prototype.start_after_statement_block = function(current_token) {
+  var last_token = this._flags.last_token;
+  var inline_frame = this._previous_flags.inline_frame;
+  this.handle_whitespace_and_comments(current_token);
+  if (!inline_frame || current_token.newlines) {
+    this.print_newline();
+  }
+  this._flags.last_token = last_token;
+};
+
 Beautifier.prototype.handle_start_expr = function(current_token) {
   // The conditional starts the statement if appropriate.
   if (!this.start_of_statement(current_token)) {
-    this.handle_whitespace_and_comments(current_token);
+    if (this.is_after_statement_block()) {
+      this.start_after_statement_block(current_token);
+    } else {
+      this.handle_whitespace_and_comments(current_token);
+    }
   }
 
   var next_mode = MODE.Expression;
@@ -1227,6 +1265,8 @@ Beautifier.prototype.handle_operator = function(current_token) {
     // A prefix-only operator cannot continue the preceding expression.
     this.handle_whitespace_and_comments(current_token);
     this.print_newline();
+  } else if (isGeneratorAsterisk && this.is_after_statement_block()) {
+    this.start_after_statement_block(current_token);
   } else {
     var preserve_statement_flags = !isGeneratorAsterisk;
     this.handle_whitespace_and_comments(current_token, preserve_statement_flags);

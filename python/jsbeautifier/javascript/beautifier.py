@@ -547,10 +547,42 @@ class Beautifier:
         else:
             return False
 
+    def is_after_statement_block(self):
+        # The block of a control statement or of a class method can't be part of
+        # an expression. Whatever comes after it is a new statement or class member.
+        last_token = self._flags.last_token
+        if last_token.type != TOKEN.END_BLOCK or not last_token.opened:
+            return False
+
+        token = last_token.opened.previous
+        if not token or token.text != ")":
+            return reserved_array(token, ["else", "try", "finally", "catch"])
+
+        # function(), function name(), function*() and function* name() might be
+        # part of an expression
+        token = token.opened and token.opened.previous
+        for _ in range(3):
+            if not token:
+                break
+            if reserved_word(token, "function"):
+                return False
+            token = token.previous
+        return True
+
+    def start_after_statement_block(self, current_token):
+        last_token = self._flags.last_token
+        inline_frame = self._previous_flags.inline_frame
+        self.handle_whitespace_and_comments(current_token)
+        if not inline_frame or current_token.newlines:
+            self.print_newline()
+        self._flags.last_token = last_token
+
     def handle_start_expr(self, current_token):
         if self.start_of_statement(current_token):
             # The conditional starts the statement if appropriate.
             pass
+        elif self.is_after_statement_block():
+            self.start_after_statement_block(current_token)
         else:
             self.handle_whitespace_and_comments(current_token)
 
@@ -1415,6 +1447,8 @@ class Beautifier:
             # A prefix-only operator cannot continue the preceding expression.
             self.handle_whitespace_and_comments(current_token)
             self.print_newline()
+        elif isGeneratorAsterisk and self.is_after_statement_block():
+            self.start_after_statement_block(current_token)
         else:
             preserve_statement_flags = not isGeneratorAsterisk
             self.handle_whitespace_and_comments(current_token, preserve_statement_flags)
